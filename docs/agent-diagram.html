@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bug-fix agent diagram</title>
+<meta name="claude:search" content="Architecture diagram of a planned GitHub bug-fix agent. A flowchart follows one issue from label to pull request, showing two Claude agents, an MCP tool server, an optional RAG code index, a Docker sandbox, Postgres and a human approval step. Below it are a table of tools with their limits and a list of the planned stack.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#12100e,#f1ede7);--panel:light-dark(#fff,#24211e);--zone:light-dark(#d8d3cb,#2e2a26);--red:#c8371e;--line:light-dark(#a8a198,#5a544d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:920px;margin:auto;padding:clamp(28px,5vw,56px) max(16px,4vw)}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;margin:56px 0 14px}
+p{max-width:66ch;margin:0 0 14px}
+figure{margin:28px 0 0}.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:500px;height:auto;font-family:inherit}
+figcaption{margin-top:14px;max-width:66ch}
+table{width:100%;border-collapse:collapse;background:var(--panel)}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}
+code{font-size:.93em;white-space:nowrap}
+dl{margin:0;border-top:2px solid var(--ink)}
+dl div{display:grid;grid-template-columns:150px 1fr;gap:4px 20px;padding:12px 0;border-bottom:1px solid var(--line)}
+dt{font-weight:700}dd{margin:0}
+@media(max-width:600px){dl div{grid-template-columns:1fr}table{font-size:14px}th,td{padding:9px 8px}}
+</style></head><body><main>
+<h1>How one bug becomes a pull request</h1>
+<p>Two agents use Claude to think. Ordinary code runs the tests, and nothing reaches a pull request until you approve it. This is the plan; none of it is built yet.</p>
+
+<figure><div class="scroll" tabindex="0" role="region" aria-label="Agent diagram">
+<svg viewBox="0 0 760 1000" role="img" aria-label="Flow from issue label through triage, reproduce, patch and verify, with up to three retries, then a saved pause for human approval, then a second run that opens the pull request.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker></defs>
+<g fill="var(--zone)"><rect x="8" y="108" width="744" height="592"/><rect x="8" y="856" width="744" height="132"/></g>
+<g fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5">
+<rect x="80" y="16" width="260" height="60"/><rect x="80" y="264" width="260" height="74"/><rect x="80" y="492" width="260" height="74"/><rect x="80" y="606" width="260" height="74"/><rect x="80" y="896" width="260" height="74"/>
+<rect x="450" y="150" width="284" height="416"/><rect x="450" y="606" width="284" height="74"/><rect x="450" y="744" width="284" height="74"/></g>
+<g fill="var(--ink)"><rect x="80" y="150" width="260" height="74"/><rect x="80" y="378" width="260" height="74"/></g>
+<rect x="80" y="744" width="260" height="74" fill="var(--red)"/>
+<g fill="none" stroke="var(--ink)" stroke-width="2" marker-end="url(#a)">
+<path d="M210 76V149"/><path d="M210 224V263"/><path d="M210 338V377"/><path d="M210 452V491"/><path d="M210 566V605"/><path d="M210 680V743"/><path d="M210 818V895"/>
+<path d="M340 205H449"/><path d="M340 301H449"/><path d="M340 415H449"/><path d="M340 529H449"/>
+<path d="M592 566V605"/><path d="M340 643H396V781H449"/><path d="M592 818V933H341"/></g>
+<rect x="450" y="16" width="284" height="60" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M592 150V77" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<g fill="var(--ink)"><text x="466" y="41" font-size="16" font-weight="700">Code index for RAG (optional)</text><text x="466" y="62" font-size="13.5">Skipped if the repo has no index</text><text x="604" y="98" font-size="13.5">searches by meaning</text></g>
+<path d="M80 529H46V415H79" fill="none" stroke="var(--red)" stroke-width="2.5" marker-end="url(#r)"/>
+<g stroke="var(--line)"><path d="M466 252H718M466 358H718M466 472H718"/></g>
+<g fill="var(--ink)" font-size="14" font-weight="600"><text x="24" y="134">Run 1 on GitHub Actions</text><text x="24" y="882">Run 2 on GitHub Actions</text></g>
+<g fill="var(--ink)" font-size="16" font-weight="700">
+<text x="96" y="41">You label the issue</text><text x="96" y="295">Reproduce</text><text x="96" y="523">Verifier</text><text x="96" y="637">Save and comment</text><text x="96" y="927">Open the PR</text>
+<text x="466" y="176">MCP server: repo-tools</text><text x="466" y="637">Docker container</text><text x="466" y="775">Postgres</text></g>
+<g fill="var(--ink)" font-size="13.5">
+<text x="96" y="62">agent-fix, from your account only</text><text x="96" y="318">Code: confirm the test really fails</text><text x="96" y="546">Code: target test, then all tests</text><text x="96" y="660">Posts the diff and test results</text><text x="96" y="950">GitHub App, under its bot name</text>
+<text x="466" y="660">No network, no keys, time limit</text><text x="466" y="798">Progress, saved after every step</text>
+<text x="466" y="210">search_code · semantic_search</text><text x="466" y="232">find_symbol · read_file · write_test</text>
+<text x="466" y="306">run_tests</text>
+<text x="466" y="409">search_code · semantic_search</text><text x="466" y="431">read_file · edit_file</text>
+<text x="466" y="534">run_tests</text>
+<text x="360" y="195">uses</text><text x="360" y="291">calls</text><text x="360" y="405">uses</text><text x="360" y="519">calls</text><text x="604" y="590">runs tests in</text><text x="404" y="724">saves</text><text x="400" y="922">loads the approved diff</text><text x="222" y="596">passes</text></g>
+<text transform="translate(34 472) rotate(-90)" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">fails: 3 retries</text>
+<g fill="var(--bg)"><g font-size="16" font-weight="700"><text x="96" y="181">Triage Agent</text><text x="96" y="409">Patch Agent</text></g><g font-size="13.5"><text x="96" y="204">Agent: find the likely cause</text><text x="96" y="432">Agent: write the smallest fix</text></g></g>
+<g fill="#fff"><text x="96" y="775" font-size="16" font-weight="700">You review it</text><text x="96" y="798" font-size="13.5">Comment /approve to continue</text></g>
+</svg></div>
+<figcaption>Dashed lines are optional: without an index, the agents use the other search tools. The red arrow is the core loop: test errors go back to the Patch Agent. If the bug can't be reproduced, or the retries or cost cap run out, the agent stops and reports on the issue instead.</figcaption></figure>
+
+<h2>What each tool can do</h2>
+<table><thead><tr><th>Tool</th><th>Job</th><th>Limit</th></tr></thead><tbody>
+<tr><td><code>search_code</code></td><td>Find text with ripgrep</td><td>Result count is capped</td></tr>
+<tr><td><code>semantic_search</code></td><td>Find related code by meaning, using the index</td><td>Only offered when the repo has an index</td></tr>
+<tr><td><code>find_symbol</code></td><td>Find a function or class using the AST</td><td>Python files only</td></tr>
+<tr><td><code>read_file</code></td><td>Read part of a file</td><td>Inside the repo only</td></tr>
+<tr><td><code>write_test</code></td><td>Add a failing test when the issue has none</td><td>New files only</td></tr>
+<tr><td><code>edit_file</code></td><td>Replace an exact piece of code</td><td>Can't touch tests or CI settings</td></tr>
+<tr><td><code>run_tests</code></td><td>Run pytest in Docker</td><td>Time, memory and CPU limits</td></tr>
+</tbody></table>
+<p style="margin-top:14px">Opening a pull request is deliberately not a tool, so neither agent can do it.</p>
+
+<h2>What it's built with</h2>
+<dl>
+<div><dt>Agents</dt><dd>OpenAI Agents SDK, calling Claude through its LiteLLM adapter, which is in beta</dd></div>
+<div><dt>Flow</dt><dd>A plain Python loop that saves to Postgres after every step, replacing LangGraph</dd></div>
+<div><dt>Tracing</dt><dd>The SDK's built-in traces, viewed in the OpenAI dashboard, replacing Langfuse</dd></div>
+<div><dt>Tools</dt><dd>One small MCP server of our own</dd></div>
+<div><dt>RAG</dt><dd>Optional. Code is split by function and stored in the same Postgres with the pgvector extension, then refreshed when code merges</dd></div>
+<div><dt>Runs on</dt><dd>GitHub Actions, with Docker already installed</dd></div>
+</dl>
+</main></body></html>

@@ -1,0 +1,34 @@
+name: Sandbox
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install "pytest>=8"
+      - run: python -m pytest tests/test_sandbox.py
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install "pytest>=8"
+      - name: Check the sandbox is locked down
+        run: python -m pytest tests/test_sandbox_docker.py
+      - name: Reproduce the practice bug
+        run: python -m bugfix.reproduce practice tests/test_cart.py::test_total_with_large_price
