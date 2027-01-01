@@ -5,6 +5,7 @@ requires-python = ">=3.11"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+agent = ["openai-agents[litellm]==0.30.0", "litellm==1.116.0"]
 
 [build-system]
 requires = ["setuptools>=68"]

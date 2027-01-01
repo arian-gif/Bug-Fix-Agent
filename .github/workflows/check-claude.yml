@@ -1,0 +1,34 @@
+name: Check Claude connection
+
+# Each run costs a little money, so it only starts when these files change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/check-claude.yml
+      - scripts/check_claude.py
+
+permissions:
+  contents: read
+  id-token: write # lets GitHub issue the signed note that proves who we are
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install ".[agent]"
+      - name: Ask Claude
+        run: python scripts/check_claude.py
+        env:
+          # These are IDs, not secrets. They live in the repo's Actions variables.
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_FEDERATION_WORKSPACE_ID: ${{ vars.ANTHROPIC_FEDERATION_WORKSPACE_ID }}
+          # Tells LiteLLM to ask GitHub for the signed note.
+          ANTHROPIC_IDENTITY_TOKEN: oidc/github/https://api.anthropic.com
