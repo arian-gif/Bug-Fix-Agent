@@ -23,8 +23,21 @@ def fake_docker(monkeypatch, exit_code=0, output=b""):
     [(0, "passed"), (1, "failed"), (2, "error"), (4, "error"), (5, "error"), (137, "error")],
 )
 def test_exit_codes(monkeypatch, exit_code, status):
-    fake_docker(monkeypatch, exit_code)
+    fake_docker(monkeypatch, exit_code, b"1 passed")
     assert sandbox.run_tests("image").status == status
+
+
+@pytest.mark.parametrize("output", [b"", b"1 skipped in 0.01s"])
+def test_exit_0_without_a_passing_test_is_not_a_pass(monkeypatch, output):
+    fake_docker(monkeypatch, 0, output)
+    assert sandbox.run_tests("image").status == "error"
+
+
+def test_edited_code_is_mounted_read_only(monkeypatch, tmp_path):
+    calls = fake_docker(monkeypatch)
+    sandbox.run_tests("image", code=tmp_path)
+    mount = calls[0][calls[0].index("--mount") + 1]
+    assert mount == f"type=bind,source={tmp_path.resolve()},target=/work,readonly"
 
 
 def test_container_that_does_not_start_is_not_a_test_result(monkeypatch):

@@ -1,5 +1,6 @@
 """Run a repo's tests inside a locked-down Docker container."""
 
+import re
 import subprocess
 import uuid
 from dataclasses import dataclass
@@ -42,14 +43,19 @@ def build_image(repo: Path) -> str:
     return tag
 
 
-def run_tests(image: str, test: str | None = None, timeout: int = 60) -> TestResult:
-    """Run one test, or every test when `test` is None."""
+def run_tests(
+    image: str, test: str | None = None, timeout: int = 60, code: Path | None = None
+) -> TestResult:
+    """Run one test, or every test when `test` is None.
+
+    `code` swaps in an edited copy of the repo, so a fix needs no new image.
+    """
     if test is not None and test.startswith("-"):
         raise ValueError("A test name cannot start with '-'.")
 
     name = f"bugfix-{uuid.uuid4().hex[:12]}"
     try:
-        done = _run(run_command(image, name, test), timeout)
+        done = _run(run_command(image, name, test, code), timeout)
     except FileNotFoundError:
         raise SandboxError("Docker is not installed on this machine.") from None
     except subprocess.TimeoutExpired as expired:
@@ -62,10 +68,15 @@ def run_tests(image: str, test: str | None = None, timeout: int = 60) -> TestRes
     if done.returncode == 125:
         raise SandboxError(f"The container did not start:\n{_tail(done.stdout)}")
     status = STATUS_BY_EXIT_CODE.get(done.returncode, "error")
-    return TestResult(status, done.returncode, _tail(done.stdout))
+    output = _tail(done.stdout)
+    # Skipped tests, or code that quits early, also exit with 0. Neither is a pass.
+    if status == "passed" and not re.search(r"\b\d+ passed\b", output):
+        status = "error"
+    return TestResult(status, done.returncode, output)
 
 
-def run_command(image: str, name: str, test: str | None) -> list[str]:
+def run_command(image: str, name: str, test: str | None, code: Path | None) -> list[str]:
+    mount = ["--mount", f"type=bind,source={code.resolve()},target=/work,readonly"] if code else []
     command = [
         "docker", "run", "--rm", "--name", name,
         "--network", "none",
@@ -75,6 +86,7 @@ def run_command(image: str, name: str, test: str | None) -> list[str]:
         "--cap-drop", "ALL",
         "--security-opt", "no-new-privileges",
         "--read-only", "--tmpfs", "/tmp",
+        *mount,
         image,
         "python", "-m", "pytest", "-p", "no:cacheprovider", "--tb=short",
     ]  # fmt: skip

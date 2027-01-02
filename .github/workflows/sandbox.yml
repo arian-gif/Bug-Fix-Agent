@@ -16,8 +16,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install "pytest>=8"
-      - run: python -m pytest tests/test_sandbox.py
+      - run: pip install ".[agent,dev]"
+      - run: python -m pytest --ignore tests/test_sandbox_docker.py
 
   docker:
     runs-on: ubuntu-latest
@@ -27,8 +27,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install "pytest>=8"
-      - name: Check the sandbox is locked down
+      - run: pip install ".[agent,dev]"
+      - name: Check the sandbox and the loop in Docker
         run: python -m pytest tests/test_sandbox_docker.py
       - name: Reproduce the practice bug
         run: python -m bugfix.reproduce practice tests/test_cart.py::test_total_with_large_price
