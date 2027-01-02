@@ -1,19 +1,20 @@
 """Checks against real Docker. Skipped on a PC without it, required in CI."""
 
+import asyncio
 import os
 import shutil
-from pathlib import Path
 
 import pytest
 
+from bugfix.ai import Budget
+from bugfix.loop import fix_bug
 from bugfix.sandbox import build_image, run_tests
+from tests.scripted import BAD_FIX, BROKEN_TEST, GOOD_FIX, PRACTICE, ScriptedModel, edit
 
 pytestmark = pytest.mark.skipif(
     shutil.which("docker") is None and not os.environ.get("CI"),
     reason="Docker is not installed",
 )
-
-PRACTICE = Path(__file__).resolve().parent.parent / "practice"
 
 PROBES = '''
 import os, socket, time
@@ -76,3 +77,10 @@ def test_container_is_locked_down(probe_image, probe, monkeypatch):
 
 def test_slow_test_is_stopped(probe_image):
     assert run_tests(probe_image, "test_probe.py::test_sleeps", timeout=5).status == "timeout"
+
+
+def test_loop_fixes_the_practice_bug_in_docker():
+    model = ScriptedModel("Commas.", edit(BAD_FIX), "Tried.", edit(GOOD_FIX), "Fixed.")
+    budget = Budget(1.0, "anthropic/claude-haiku-5-5")
+    outcome = asyncio.run(fix_bug(PRACTICE, BROKEN_TEST, budget, model))
+    assert (outcome.status, outcome.attempts) == ("fixed", 2), outcome.detail
